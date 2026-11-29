@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채소 가격 한눈에</title>
+<meta name="description" content="엽채류·조미채소 도매가·온라인 소매가와 전망 (KAMIS 자료, 매일 자동 갱신)">
+<style>
+:root{--bg:#f6f5f1;--panel:#fff;--fg:#1d1d1b;--muted:#6b6a65;--line:#e4e2db;--up:#c4402f;--dn:#2f7d4f;--c0:#2f6fb0;--c1:#a8a59c;--ref:#d08a2e;--hl:#eef3f9}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--panel:#21211f;--fg:#ecebe6;--muted:#a3a29b;--line:#363632;--up:#ef7a68;--dn:#6cc48f;--c0:#6aa6e6;--c1:#77756e;--ref:#e0a552;--hl:#2a3340}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:15px;line-height:1.5}
+.wrap{max-width:900px;margin:0 auto;padding:16px 12px 40px}
+h1{font-size:24px;margin:0 0 4px;font-weight:700}
+h2{font-size:17px;margin:0 0 8px}
+.lede{margin:0 0 16px}
+.muted{color:var(--muted);font-size:12.5px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
+th{color:var(--muted);font-weight:600;font-size:12.5px}
+tbody tr{cursor:pointer}
+tbody tr.on td{background:var(--hl)}
+tr.grp td{color:var(--muted);font-weight:700;font-size:12.5px;cursor:default;padding-top:14px;background:var(--panel)}
+.sub{display:block;color:var(--muted);font-size:11px;font-weight:400}
+td:first-child .sub{max-width:104px;white-space:normal}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+select{font-size:15px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+.facts{margin:0 0 10px}
+.chart{position:relative;min-height:230px;margin-top:6px}
+.chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.chart text{fill:var(--muted);font-size:11px}
+.tip{position:absolute;top:6px;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.15);border-radius:8px;padding:6px 8px;font-size:12.5px;white-space:nowrap;display:none}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:2px 0 14px}
+.legend i{display:inline-block;width:12px;height:3px;margin-right:4px;vertical-align:middle}
+details li{color:var(--muted);font-size:12.5px;margin-bottom:4px}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>채소 가격 한눈에</h1>
+<p class="lede"><b id="asof">—</b> 도매가 기준, <span id="nall">—</span>개 품목 중 <b id="nup">—</b>개는 작년보다 비싸고 <b id="ndn">—</b>개는 싸요.</p>
+
+<section class="card" id="board">
+<h2>오늘 시세</h2>
+<p class="muted">품목을 누르면 아래에 추이가 나와요. 빨강=작년보다 비쌈, 초록=쌈. 다음 달 ▲▼는 수급·기상 방향.</p>
+<div class="tw"><table>
+<thead><tr><th>품목</th><th>도매가</th><th>작년比</th><th>온라인<span class="sub">평균 / 최저</span></th><th>다음 달</th></tr></thead>
+<tbody id="tb"></tbody>
+</table></div>
+</section>
+
+<section class="card" id="detail">
+<div class="row"><h2 style="margin:0">품목 추이</h2><select id="sel" aria-label="품목 선택"></select></div>
+<p class="facts" id="facts">—</p>
+<div class="chart" id="c1"></div>
+<div class="legend"><span><i style="background:var(--c0)"></i>올해</span><span><i style="background:var(--c1)"></i>작년 같은 날</span><span>최근 60거래일</span></div>
+<div class="chart" id="c2"></div>
+<div class="legend"><span><i style="background:var(--c0)"></i>월평균(5년)</span><span><i style="background:var(--ref)"></i>3개월 전망(음영=과거 5년 범위)</span></div>
+<details><summary>보는 법·출처</summary><ul>
+<li>도매가: KAMIS 중도매인 판매가격(상품, 서울·부산·대구·광주·대전 평균). 로메인·셀러리·브로콜리는 가락시장 경락가(경매가, 상품).</li>
+<li>온라인: KAMIS 온라인 가격조사, 최근 조사일의 온라인몰 평균가·최저가(배송비 제외). 조사 단위가 도매와 달라요. 건고추는 고춧가루(국산), 풋고추는 청양고추 가격이에요.</li>
+<li>작년比: 1년 전 같은 날(휴장이면 직전 거래일) 대비.</li>
+<li>다음 달 전망: 이번 달 평균 × 지난 5년 같은 시기 계절 변화(중앙값). 범위는 5년 중 최소~최대. ▲▼는 기관 발표 기준 수급·기상 방향이며 숫자엔 반영 안 됨. 참고용이에요.</li>
+</ul></details>
+</section>
+<footer>자료: KAMIS 농산물유통정보 · <span id="upd"></span> 자동 갱신</footer>
+</div>
+
+<script>
+const D = /*__DATA__*/null;
+const fmt = (v) => (v == null || isNaN(v) ? '—' : Math.round(v).toLocaleString('ko-KR'));
+const pct = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + v + '%');
+const unitOf = (it) => { const p = it.unit.split(', '); return p[p.length - 1] + (it.src === 'garak' ? ' · 가락 경매가' : ''); };
+const byName = Object.fromEntries(D.items.map((it) => [it.item, it]));
+const pinned = D.pin.map((n) => byName[n]).filter(Boolean);
+const rest = D.items.filter((it) => !D.pin.includes(it.item)).sort((a, b) => (b.yoy ?? -1e9) - (a.yoy ?? -1e9));
+const ordered = pinned.concat(rest);
+let sel = ordered[0].item;
+
+document.getElementById('asof').textContent = D.latest.slice(5).replace('-', '월 ').replace(/^0/, '') + '일';
+document.getElementById('nall').textContent = D.items.length;
+document.getElementById('nup').textContent = D.items.filter((x) => x.prev_year && x.price > x.prev_year).length;
+document.getElementById('ndn').textContent = D.items.filter((x) => x.prev_year && x.price < x.prev_year).length;
+document.getElementById('upd').textContent = D.updated;
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function drawTable() {
+  const tb = document.getElementById('tb'); tb.replaceChildren();
+  const grp = (t) => { const tr = el('tr', 'grp'); const td = el('td', null, t); td.colSpan = 5; tr.append(td); tb.append(tr); };
+  ordered.forEach((it, i) => {
+    if (i === 0 && pinned.length) grp('관심 품목');
+    if (i === pinned.length) grp('작년보다 많이 오른 순');
+    const tr = el('tr', it.item === sel ? 'on' : '');
+    const c0 = el('td'); c0.append(it.item, el('span', 'sub', unitOf(it) + (it.online ? ' / 온라인 ' + it.online.label : ''))); tr.append(c0);
+    tr.append(el('td', null, fmt(it.price)));
+    tr.append(el('td', it.yoy > 0 ? 'up' : it.yoy < 0 ? 'dn' : '', pct(it.yoy)));
+    const co = el('td', null, it.online ? fmt(it.online.avg) : '—'); if (it.online) co.append(el('span', 'sub', '최저 ' + fmt(it.online.min))); tr.append(co);
+    const f = it.forecast[0];
+    const arrow = it.risk === '상방' ? ' ▲' : it.risk === '하방' ? ' ▼' : '';
+    tr.append(el('td', f ? (f.point > it.price * 1.03 ? 'up' : f.point < it.price * 0.97 ? 'dn' : '') : '', f ? fmt(f.point) + arrow : '—'));
+    tr.addEventListener('click', () => { select(it.item); document.getElementById('detail').scrollIntoView({ behavior: 'smooth' }); });
+    tb.append(tr);
+  });
+}
+
+function select(name) { sel = name; document.getElementById('sel').value = name; drawTable(); drawDetail(); }
+
+const S = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+// 꺾은선 차트: series=[{name,color,pts:[{x,y}],dash}], xs=툴팁용 x 목록, band=[{x,lo,hi}]
+function lineChart(box, o) {
+  box.replaceChildren();
+  const W = Math.max(300, box.clientWidth), H = 230, m = { t: 10, r: 10, b: 24, l: 10 };
+  const ys = o.series.flatMap((s) => s.pts.map((p) => p.y)).concat((o.band || []).flatMap((b) => [b.lo, b.hi])).filter((v) => v != null);
+  if (!ys.length) { box.textContent = '자료 없음'; return; }
+  let y0 = Math.min(...ys) * 0.9, y1 = Math.max(...ys) * 1.05;
+  const step = Math.pow(10, Math.floor(Math.log10((y1 - y0) / 4 || 1))); const nice = [1, 2, 2.5, 5, 10].map((k) => k * step).find((s) => (y1 - y0) / s <= 5) || step * 10;
+  y0 = Math.floor(y0 / nice) * nice; y1 = Math.ceil(y1 / nice) * nice;
+  const ticks = []; for (let v = y0; v <= y1 + 1e-9; v += nice) ticks.push(v);
+  m.l = Math.max(...ticks.map((t) => fmt(t).length)) * 6.6 + 8;
+  const svg = S('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': o.label }); box.append(svg);
+  const X = (x) => m.l + (x - o.x0) / (o.x1 - o.x0 || 1) * (W - m.l - m.r), Y = (v) => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  ticks.forEach((t) => { svg.append(S('line', { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: 'var(--line)' })); const tx = S('text', { x: m.l - 6, y: Y(t) + 4, 'text-anchor': 'end' }); tx.textContent = fmt(t); svg.append(tx); });
+  o.xticks.forEach(([x, label]) => { const tx = S('text', { x: X(x), y: H - 6, 'text-anchor': 'middle' }); tx.textContent = label; svg.append(tx); });
+  if (o.band) svg.append(S('path', { d: 'M' + o.band.map((b) => `${X(b.x)},${Y(b.hi)}`).join('L') + 'L' + o.band.slice().reverse().map((b) => `${X(b.x)},${Y(b.lo)}`).join('L') + 'Z', fill: 'var(--ref)', opacity: 0.18 }));
+  o.series.forEach((s) => {
+    let d = '', pen = false;
+    s.pts.forEach((p) => { if (p.y == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(p.x) + ',' + Y(p.y); pen = true; });
+    svg.append(S('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.w || 2, 'stroke-dasharray': s.dash || '', 'stroke-linejoin': 'round' }));
+  });
+  const dots = S('g', {}); svg.append(dots);
+  const tip = el('div', 'tip'); box.append(tip);
+  const hit = S('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }); svg.append(hit);
+  const show = (ev) => {
+    const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) * W / r.width;
+    const x = o.xs.reduce((a, b) => (Math.abs(X(b) - px) < Math.abs(X(a) - px) ? b : a));
+    dots.replaceChildren(); tip.replaceChildren(el('div', null, o.xlabel(x)));
+    o.series.forEach((s) => { const p = s.pts.find((q) => q.x === x); if (p && p.y != null) { dots.append(S('circle', { cx: X(x), cy: Y(p.y), r: 3.5, fill: s.color })); tip.append(el('div', null, `${s.name}: ${fmt(p.y)}원`)); } });
+    tip.style.display = 'block'; const left = X(x) * r.width / W; tip.style.left = Math.min(Math.max(0, left + 10), box.clientWidth - tip.offsetWidth) + 'px';
+  };
+  hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show);
+  hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; dots.replaceChildren(); });
+}
+
+function drawDetail() {
+  const it = byName[sel];
+  const parts = [`${it.item} ${unitOf(it)} 도매가 ${fmt(it.price)}원(${it.date.slice(5).replace('-', '/')}), 작년보다 ${pct(it.yoy)}.`];
+  if (it.online) parts.push(`온라인(${it.online.label}) 평균 ${fmt(it.online.avg)}원, 최저 ${fmt(it.online.min)}원.`);
+  if (it.forecast.length) parts.push(`전망 ${it.forecast.map((f) => `${f.month} ${fmt(f.point)}원`).join(' · ')}` + (it.note ? ` (${it.risk}: ${it.note})` : ''));
+  document.getElementById('facts').textContent = parts.join(' ');
+  // 1) 최근 60거래일
+  const t = (s) => Date.parse(s + 'T00:00:00Z');
+  const dd = it.daily.map(([d, v, p]) => ({ x: t(d), d, v, p }));
+  const n = dd.length, every = Math.ceil(n / Math.max(2, Math.floor(document.getElementById('c1').clientWidth / 70)));
+  lineChart(document.getElementById('c1'), {
+    label: `${it.item} 최근 60거래일 도매가와 작년 같은 날`, x0: dd[0].x, x1: dd[n - 1].x, xs: dd.map((p) => p.x),
+    xticks: dd.filter((_, i) => i % every === 0).map((p) => [p.x, p.d.slice(5).replace('-', '/')]), xlabel: (x) => new Date(x).toISOString().slice(0, 10),
+    series: [{ name: '올해', color: 'var(--c0)', pts: dd.map((p) => ({ x: p.x, y: p.v })) }, { name: '작년', color: 'var(--c1)', pts: dd.map((p) => ({ x: p.x, y: p.p })) }] });
+  // 2) 5년 월평균 + 3개월 전망
+  const mi = D.months.map((s, i) => ({ x: i, s, y: it.monthly[i] }));
+  const L = mi.length - 1, last = mi[L].y;
+  const fpts = it.forecast.map((f, k) => ({ x: L + k + 1, y: f.point, s: f.month }));
+  const lab = (x) => { if (x <= L) { const s = D.months[x]; return s.slice(0, 4) + '년 ' + (+s.slice(5)) + '월'; } return '전망 ' + fpts[x - L - 1].s; };
+  lineChart(document.getElementById('c2'), {
+    label: `${it.item} 월평균 도매가 5년과 3개월 전망`, x0: 0, x1: L + fpts.length, xs: mi.map((p) => p.x).concat(fpts.map((p) => p.x)),
+    xticks: mi.filter((p) => p.s.endsWith('-01')).map((p) => [p.x, p.s.slice(0, 4)]), xlabel: lab,
+    band: last != null && fpts.length ? [{ x: L, lo: last, hi: last }].concat(it.forecast.map((f, k) => ({ x: L + k + 1, lo: f.low, hi: f.high }))) : null,
+    series: [{ name: '월평균', color: 'var(--c0)', pts: mi }, { name: '전망', color: 'var(--ref)', dash: '4 3', pts: last != null ? [{ x: L, y: last }].concat(fpts) : [] }] });
+}
+
+const s = document.getElementById('sel');
+ordered.forEach((it) => s.append(new Option(it.item, it.item)));
+s.addEventListener('change', () => select(s.value));
+select(sel);
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawDetail, 150); });
+</script>
+</body>
+</html>
